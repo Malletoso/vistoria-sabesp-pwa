@@ -19,6 +19,15 @@ export const renderEtapa3: RenderEtapa = (ctx) => {
     </fieldset>
 
     <fieldset class="card">
+      <legend>Outorga de direito de uso</legend>
+      <p class="dica">A captação possui outorga?</p>
+      ${grupoRadio('etapa3.possuiOutorga', { true: 'Sim', false: 'Não' }, { tipo: 'boolean' })}
+      <div class="grade-2" data-se="etapa3.possuiOutorga=true">
+        ${campoTexto('Código SP Águas', 'etapa3.codigoSpAguas', { placeholder: 'Nº / código da outorga no SP Águas', attrs: 'autocomplete="off"' })}
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
       <legend>Condições técnicas</legend>
       ${campoArea(
         'Condições técnicas observadas',

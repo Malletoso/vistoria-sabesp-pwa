@@ -3,7 +3,9 @@ import { esc, qs, toast } from '../../lib/dom';
 import { campoTexto, vincularFormulario } from '../../lib/form';
 import { formatarCpfCnpj, validarCpfCnpj } from '../../lib/documentos';
 import { perfilCompleto, snapshotFiscal } from '../../models/fiscal';
-import { descreverRegistro } from '../../models/responsavelTecnico';
+import { descreverRegistro, novoResponsavelTecnico } from '../../models/responsavelTecnico';
+import { novaContratada } from '../../models/contratada';
+import { dialogoContratada, dialogoResponsavelTecnico } from '../cadastros/dialogosCadastro';
 
 export const renderEtapa1: RenderEtapa = (ctx) => {
   const { raiz, vistoria: v, contratadas, rts } = ctx;
@@ -28,17 +30,20 @@ export const renderEtapa1: RenderEtapa = (ctx) => {
     <fieldset class="card">
       <legend>Contratada e responsável técnico</legend>
       <div class="grade-2">
-        <label class="campo"><span>Contratada <span class="obrig">*</span></span>
-          <select data-bind="etapa1.contratadaId" data-type="nullable" id="sel-contratada">
-            <option value="">— selecione —</option>
-            ${contratadas.map((c) => `<option value="${c.id}">${esc(c.razaoSocial)}</option>`).join('')}
-          </select>
-        </label>
-        <label class="campo"><span>Responsável técnico <span class="obrig">*</span></span>
-          <select data-bind="etapa1.responsavelTecnicoId" data-type="nullable" id="sel-rt"></select>
-        </label>
+        <div class="campo"><label for="sel-contratada">Contratada <span class="obrig">*</span></label>
+          <div class="campo-com-acao">
+            <select data-bind="etapa1.contratadaId" data-type="nullable" id="sel-contratada"></select>
+            <button type="button" class="btn" data-acao="nova-contratada" title="Cadastrar nova contratada">+ Nova</button>
+          </div>
+        </div>
+        <div class="campo"><label for="sel-rt">Responsável técnico <span class="obrig">*</span></label>
+          <div class="campo-com-acao">
+            <select data-bind="etapa1.responsavelTecnicoId" data-type="nullable" id="sel-rt"></select>
+            <button type="button" class="btn" data-acao="novo-rt" title="Cadastrar novo responsável técnico">+ Novo</button>
+          </div>
+        </div>
       </div>
-      <p class="dica">Não encontrou na lista? <a href="#/cadastros">Cadastrar contratadas e RTs</a> (esta vistoria fica salva).</p>
+      <p class="dica">Não está na lista? Use <strong>+ Nova</strong> / <strong>+ Novo</strong>: o cadastro fica salvo para as próximas vistorias.</p>
     </fieldset>
 
     <fieldset class="card">
@@ -73,6 +78,15 @@ export const renderEtapa1: RenderEtapa = (ctx) => {
   };
   renderFiscal();
 
+  const selContratada = qs<HTMLSelectElement>(raiz, '#sel-contratada');
+  const preencherContratadas = () => {
+    selContratada.innerHTML =
+      `<option value="">— selecione —</option>` +
+      contratadas.map((c) => `<option value="${c.id}">${esc(c.razaoSocial)}</option>`).join('');
+    selContratada.value = e1.contratadaId ?? '';
+  };
+  preencherContratadas();
+
   const selRt = qs<HTMLSelectElement>(raiz, '#sel-rt');
   const preencherRTs = () => {
     const cid = e1.contratadaId;
@@ -93,8 +107,35 @@ export const renderEtapa1: RenderEtapa = (ctx) => {
 
   vincularFormulario(raiz, v, () => ctx.alterou());
 
-  qs(raiz, '#sel-contratada').addEventListener('change', () => {
+  selContratada.addEventListener('change', () => {
     if (preencherRTs()) ctx.alterou();
+  });
+
+  // Cadastro sem sair da vistoria: salva na lista geral e já seleciona.
+  // `contratadas`/`rts` são as listas do WizardController: a Revisão também enxerga o novo item.
+  qs(raiz, '[data-acao="nova-contratada"]').addEventListener('click', async () => {
+    const nova = await dialogoContratada(raiz, novaContratada());
+    if (!nova) return;
+    contratadas.push(nova);
+    contratadas.sort((a, b) => a.razaoSocial.localeCompare(b.razaoSocial, 'pt-BR'));
+    e1.contratadaId = nova.id;
+    preencherContratadas();
+    preencherRTs();
+    ctx.alterou(true);
+  });
+
+  qs(raiz, '[data-acao="novo-rt"]').addEventListener('click', async () => {
+    const novo = await dialogoResponsavelTecnico(raiz, { ...novoResponsavelTecnico(), contratadaId: e1.contratadaId }, contratadas);
+    if (!novo) return;
+    rts.push(novo);
+    rts.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    if (novo.contratadaId && !e1.contratadaId) {
+      e1.contratadaId = novo.contratadaId;
+      preencherContratadas();
+    }
+    e1.responsavelTecnicoId = novo.id;
+    if (preencherRTs()) toast('O RT cadastrado é de outra contratada e não foi selecionado.', 'erro');
+    ctx.alterou(true);
   });
 
   const cpf = qs<HTMLInputElement>(raiz, '#cpf-cnpj');

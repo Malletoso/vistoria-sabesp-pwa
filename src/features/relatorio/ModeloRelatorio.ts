@@ -203,6 +203,8 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
   });
   Object.assign(v.etapa3, {
     tipo: 'poco-tubular',
+    possuiOutorga: true,
+    codigoSpAguas: '0000000 (exemplo)',
     condicoesTecnicas:
       'Poço tubular com profundidade informada de 80 m, revestimento em PVC geomecânico.\n' +
       'Laje de proteção sanitária de concreto (1 m²) em bom estado; tampa metálica sem vedação adequada.\n' +

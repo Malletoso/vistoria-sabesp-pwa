@@ -147,6 +147,10 @@ export interface LocalizacaoAmbiental {
 export interface CaptacaoAgua {
   tipo: TipoCaptacao | null;
   tipoOutroDescricao: string;
+  /** schema v3: a captação possui outorga de direito de uso? (null = não informado) */
+  possuiOutorga: boolean | null;
+  /** schema v3: código/número da outorga no sistema SP Águas. */
+  codigoSpAguas: string;
   condicoesTecnicas: string;
   fotos: Foto[];
 }

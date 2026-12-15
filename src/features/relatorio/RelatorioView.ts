@@ -213,6 +213,11 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
       <h2>3. Captação de água</h2>
       <h3>Tipo de captação</h3>
       ${checklist(LABEL_TIPO_CAPTACAO, [e3.tipo], { chave: 'outro', texto: e3.tipoOutroDescricao })}
+      ${tabelaCampos(
+        e3.possuiOutorga === true
+          ? linha('Outorga', 'Sim', 'Código SP Águas', val(e3.codigoSpAguas))
+          : linha('Outorga', e3.possuiOutorga === false ? 'Não possui' : VAZIO),
+      )}
       ${blocoTexto('Condições técnicas observadas', e3.condicoesTecnicas)}
       ${referenciaFotos(1, e3.fotos.length)}
     </section>

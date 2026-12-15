@@ -132,7 +132,7 @@ export function novaVistoria(fiscal?: FiscalSnapshot): Vistoria {
       areasInteresseAmbiental: [],
       observacoes: '',
     },
-    etapa3: { tipo: null, tipoOutroDescricao: '', condicoesTecnicas: '', fotos: [] },
+    etapa3: { tipo: null, tipoOutroDescricao: '', possuiOutorga: null, codigoSpAguas: '', condicoesTecnicas: '', fotos: [] },
     etapa4: { usos: [], usoOutroDescricao: '', fluxograma: { pngDataUrl: null, strokesJson: null } },
     etapa5: {
       tipo: null,
@@ -189,6 +189,8 @@ export function validarVistoria(v: Vistoria): Pendencia[] {
   const e3 = v.etapa3;
   if (!e3.tipo) add(3, 'erro', 'Selecione o tipo de captação.');
   if (e3.tipo === 'outro' && vazio(e3.tipoOutroDescricao)) add(3, 'aviso', 'Descreva o tipo de captação.');
+  if (e3.possuiOutorga === null) add(3, 'aviso', 'Informe se a captação possui outorga.');
+  if (e3.possuiOutorga === true && vazio(e3.codigoSpAguas)) add(3, 'aviso', 'Informe o código da outorga no SP Águas.');
   if (e3.fotos.length === 0) add(3, 'aviso', 'Nenhuma foto da captação.');
   if (e3.fotos.some((f) => vazio(f.legenda))) add(3, 'aviso', 'Há fotos da captação sem legenda.');
 

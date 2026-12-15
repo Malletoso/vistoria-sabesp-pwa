@@ -76,6 +76,8 @@ const COLUNAS: Coluna[] = [
   ['observacoes_ambientais', (v) => v.etapa2.observacoes],
   ['captacao_tipo', (v) => (v.etapa3.tipo ? LABEL_TIPO_CAPTACAO[v.etapa3.tipo] : '')],
   ['captacao_tipo_outro', (v) => v.etapa3.tipoOutroDescricao],
+  ['captacao_possui_outorga', (v) => (v.etapa3.possuiOutorga === null ? '' : v.etapa3.possuiOutorga ? 'Sim' : 'Não')],
+  ['captacao_codigo_sp_aguas', (v) => (v.etapa3.possuiOutorga ? v.etapa3.codigoSpAguas : '')],
   ['captacao_condicoes_tecnicas', (v) => v.etapa3.condicoesTecnicas],
   ['captacao_qtd_fotos', (v) => v.etapa3.fotos.length],
   ['usos_agua', (v) => v.etapa4.usos.map((u) => LABEL_USO[u]).join(' | ')],

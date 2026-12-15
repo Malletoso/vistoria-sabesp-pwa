@@ -181,6 +181,8 @@ export async function renderWizard(raiz: HTMLElement, params: Parametros): Promi
       return;
     }
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    // Com um diálogo aberto (ex.: cadastro de contratada), não troca de etapa por baixo dele.
+    if (document.querySelector('dialog[open]')) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       mover(1);

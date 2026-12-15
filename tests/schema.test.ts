@@ -58,9 +58,23 @@ describe('migrarVistoria', () => {
     v1.schemaVersion = 1;
     (v1.etapa1 as { artProjeto: string }).artProjeto = 'ART-1';
     const v = migrarVistoria(v1);
-    expect(v.schemaVersion).toBe(2);
+    expect(v.schemaVersion).toBe(SCHEMA_VERSION);
     expect(v.parecer).toEqual({ situacao: null, conclusao: '', recomendacoes: '' });
     expect(v.etapa1.artProjeto).toBe('ART-1');
+  });
+
+  it('v2 → v3 ganha a outorga como "não informada" e preserva a captação', () => {
+    const v2 = structuredClone(novaVistoria()) as unknown as Record<string, unknown>;
+    v2.schemaVersion = 2;
+    const e3 = v2.etapa3 as Record<string, unknown>;
+    delete e3.possuiOutorga;
+    delete e3.codigoSpAguas;
+    e3.tipo = 'nascente';
+    const v = migrarVistoria(v2);
+    expect(v.schemaVersion).toBe(3);
+    expect(v.etapa3.possuiOutorga).toBeNull();
+    expect(v.etapa3.codigoSpAguas).toBe('');
+    expect(v.etapa3.tipo).toBe('nascente');
   });
 
   it('documento atual passa sem alterações de conteúdo', () => {

@@ -6,14 +6,12 @@ import {
   listarContratadas,
   listarResponsaveisTecnicos,
   listarVistorias,
-  salvarContratada,
   salvarResponsavelTecnico,
 } from '../../db';
 import { esc, qs, toast } from '../../lib/dom';
-import { campoTexto, opcoesSelect, vincularFormulario } from '../../lib/form';
-import { formatarCpfCnpj, validarCnpj } from '../../lib/documentos';
 import { novaContratada } from '../../models/contratada';
-import { LABEL_CONSELHO, descreverRegistro, novoResponsavelTecnico } from '../../models/responsavelTecnico';
+import { descreverRegistro, novoResponsavelTecnico } from '../../models/responsavelTecnico';
+import { dialogoContratada, dialogoResponsavelTecnico } from './dialogosCadastro';
 
 export async function renderCadastros(raiz: HTMLElement): Promise<Limpeza> {
   let contratadas: Contratada[] = [];
@@ -37,17 +35,12 @@ export async function renderCadastros(raiz: HTMLElement): Promise<Limpeza> {
         <ul class="lista-simples" data-lista="rts"></ul>
       </section>
     </div>
-    <dialog class="dialogo" id="dlg-cadastro">
-      <form id="form-cadastro" novalidate></form>
-    </dialog>
   </section>`;
 
-  const dlg = qs<HTMLDialogElement>(raiz, '#dlg-cadastro');
-  const form = qs<HTMLFormElement>(raiz, '#form-cadastro');
+  const pagina = qs(raiz, '.pagina');
   // Capturados agora: se o usuário sair da tela durante um recarregamento, nada quebra.
   const listaContratadas = qs(raiz, '[data-lista="contratadas"]');
   const listaRts = qs(raiz, '[data-lista="rts"]');
-  let aoSalvar: (() => Promise<boolean>) | null = null;
 
   async function recarregar() {
     [contratadas, rts] = await Promise.all([listarContratadas(), listarResponsaveisTecnicos()]);
@@ -76,94 +69,23 @@ export async function renderCadastros(raiz: HTMLElement): Promise<Limpeza> {
         .join('') || '<li class="vazio">Nenhum responsável técnico cadastrado.</li>';
   }
 
-  function abrirDialogo(titulo: string, corpo: string, alvo: object, salvar: () => Promise<boolean>) {
-    form.innerHTML = `
-      <h2>${esc(titulo)}</h2>
-      <div class="grade-2">${corpo}</div>
-      <div class="form-acoes">
-        <button type="button" class="btn" data-cancelar>Cancelar</button>
-        <button type="submit" class="btn btn-primario">Salvar</button>
-      </div>`;
-    vincularFormulario(form, alvo, () => undefined);
-    aoSalvar = salvar;
-    qs(form, '[data-cancelar]').addEventListener('click', () => dlg.close());
-    dlg.showModal();
-    form.querySelector<HTMLInputElement>('input')?.focus();
-  }
-
-  function editarContratada(c: Contratada) {
-    const rascunho = { ...c };
-    abrirDialogo(
-      c.razaoSocial ? 'Editar contratada' : 'Nova contratada',
-      `${campoTexto('Razão social', 'razaoSocial', { obrigatorio: true, classe: 'campo-largo' })}
-       ${campoTexto('CNPJ', 'cnpj', { placeholder: '00.000.000/0000-00' })}
-       ${campoTexto('Nº do contrato', 'numeroContrato')}
-       ${campoTexto('Telefone', 'telefone', { tipo: 'tel' })}
-       ${campoTexto('E-mail', 'email', { tipo: 'email' })}`,
-      rascunho,
-      async () => {
-        if (!rascunho.razaoSocial.trim()) {
-          toast('Informe a razão social.', 'erro');
-          return false;
-        }
-        if (rascunho.cnpj.trim()) {
-          if (!validarCnpj(rascunho.cnpj)) {
-            toast('CNPJ inválido (confira os dígitos).', 'erro');
-            return false;
-          }
-          rascunho.cnpj = formatarCpfCnpj(rascunho.cnpj);
-        }
-        await salvarContratada(rascunho);
-        return true;
-      },
-    );
-  }
-
-  function editarRT(r: ResponsavelTecnico) {
-    const rascunho = { ...r };
-    const opcoesContratadas = Object.fromEntries(contratadas.map((c) => [c.id, c.razaoSocial]));
-    abrirDialogo(
-      r.nome ? 'Editar responsável técnico' : 'Novo responsável técnico',
-      `${campoTexto('Nome', 'nome', { obrigatorio: true, classe: 'campo-largo' })}
-       <label class="campo"><span>Conselho</span><select data-bind="conselho">${opcoesSelect(LABEL_CONSELHO, null)}</select></label>
-       ${campoTexto('Nº de registro', 'registro', { obrigatorio: true })}
-       <label class="campo campo-largo"><span>Contratada vinculada</span><select data-bind="contratadaId" data-type="nullable">${opcoesSelect(opcoesContratadas, '— nenhuma —')}</select></label>
-       ${campoTexto('Telefone', 'telefone', { tipo: 'tel' })}
-       ${campoTexto('E-mail', 'email', { tipo: 'email' })}`,
-      rascunho,
-      async () => {
-        if (!rascunho.nome.trim() || !rascunho.registro.trim()) {
-          toast('Informe nome e nº de registro.', 'erro');
-          return false;
-        }
-        await salvarResponsavelTecnico(rascunho);
-        return true;
-      },
-    );
-  }
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (aoSalvar && (await aoSalvar())) {
-      dlg.close();
-      toast('Cadastro salvo.', 'sucesso');
-      await recarregar();
-    }
-  });
+  const aposDialogo = async (salvo: unknown) => {
+    if (salvo) await recarregar();
+  };
 
   // Ouvintes vão no elemento da página (recriado a cada visita), nunca em `raiz`, que é reaproveitado.
-  qs(raiz, '.pagina').addEventListener('click', async (e) => {
+  pagina.addEventListener('click', async (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('button');
-    if (!el) return;
+    if (!el || el.closest('dialog')) return;
     const d = el.dataset;
-    if (d.novo === 'contratada') editarContratada(novaContratada());
-    else if (d.novo === 'rt') editarRT(novoResponsavelTecnico());
+    if (d.novo === 'contratada') await aposDialogo(await dialogoContratada(pagina, novaContratada()));
+    else if (d.novo === 'rt') await aposDialogo(await dialogoResponsavelTecnico(pagina, novoResponsavelTecnico(), contratadas));
     else if (d.editarContratada) {
       const c = contratadas.find((x) => x.id === d.editarContratada);
-      if (c) editarContratada(c);
+      if (c) await aposDialogo(await dialogoContratada(pagina, c));
     } else if (d.editarRt) {
       const r = rts.find((x) => x.id === d.editarRt);
-      if (r) editarRT(r);
+      if (r) await aposDialogo(await dialogoResponsavelTecnico(pagina, r, contratadas));
     } else if (d.excluirContratada) {
       const id = d.excluirContratada;
       const vistorias = await listarVistorias();
@@ -194,6 +116,6 @@ export async function renderCadastros(raiz: HTMLElement): Promise<Limpeza> {
 
   await recarregar();
   return () => {
-    if (dlg.open) dlg.close();
+    pagina.querySelector('dialog')?.close();
   };
 }

@@ -46,6 +46,8 @@ const MIGRACOES_DOC: Record<number, (doc: Doc) => Doc> = {
   0: (doc) => ({ ...doc, schemaVersion: 1 }),
   // v2: novo bloco `parecer` (os valores padrão são preenchidos por mesclarPadroes).
   1: (doc) => ({ ...doc, schemaVersion: 2 }),
+  // v3: etapa3.possuiOutorga / etapa3.codigoSpAguas (padrões via mesclarPadroes: não informado).
+  2: (doc) => ({ ...doc, schemaVersion: 3 }),
 };
 
 export class VersaoFuturaError extends Error {
