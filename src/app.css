@@ -144,6 +144,27 @@ input:focus, select:focus, textarea:focus { border-color: var(--cor-primaria); o
 }
 .opcao:has(input:checked) { border-color: var(--cor-primaria); background: var(--cor-primaria-clara); }
 .opcao input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--cor-primaria); flex: none; }
+/* Lista de verificação: rótulo à esquerda, Sim / Não / N/A em botões segmentados */
+.verif-lista { display: grid; gap: .1rem; }
+.verif-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap;
+  padding: .45rem 0; border-bottom: 1px solid #e6eaf0;
+}
+.verif-linha:last-child { border-bottom: 0; }
+.verif-rotulo { flex: 1 1 260px; font-size: .95rem; }
+.verif-opcoes { display: inline-flex; border: 1px solid #c3ccd8; border-radius: 8px; overflow: hidden; flex: none; }
+.verif-opcao { position: relative; cursor: pointer; }
+.verif-opcao input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.verif-opcao span {
+  display: grid; place-items: center; min-width: 3.6rem; min-height: var(--alvo-toque); padding: 0 .7rem;
+  background: #fff; font-weight: 600; font-size: .9rem; color: #475569;
+}
+.verif-opcao + .verif-opcao span { border-left: 1px solid #c3ccd8; }
+.verif-opcao input:focus-visible + span { outline: 3px solid var(--cor-primaria); outline-offset: -3px; }
+.verif-sim input:checked + span { background: #dcfce7; color: #166534; }
+.verif-nao input:checked + span { background: #fee2e2; color: #991b1b; }
+.verif-na input:checked + span { background: #e2e8f0; color: #334155; }
+
 .form-acoes { display: flex; justify-content: flex-end; align-items: center; gap: .75rem; margin-top: 1.25rem; flex-wrap: wrap; }
 .form-acoes .meta { margin-right: auto; }
 

@@ -4,6 +4,8 @@ import type {
   Contratada,
   Foto,
   IntervencaoAmbiental,
+  ItemProtecaoSanitaria,
+  RespostaVerificacao,
   ResponsavelTecnico,
   Vistoria,
 } from '../../types';
@@ -18,13 +20,24 @@ import {
 import { esc, qs, toast } from '../../lib/dom';
 import { dataPorExtenso, formatarData, formatarDataHora, formatarNumero } from '../../lib/format';
 import {
+  LABEL_AGUAS_CINZAS,
   LABEL_AREA_INTERESSE,
   LABEL_BIOMA,
+  LABEL_COLIFORMES,
+  LABEL_DESTINO_LODO,
+  LABEL_DISTANCIA,
   LABEL_INTERVENCAO,
+  LABEL_LIMPEZA,
+  LABEL_PROTECAO,
+  LABEL_RESPOSTA,
+  LABEL_SIM_NAO_VERIFICADO,
+  LABEL_SINAIS,
   LABEL_SITUACAO,
   LABEL_TIPO_CAPTACAO,
   LABEL_TIPO_EFLUENTE,
+  LABEL_TRATAMENTO,
   LABEL_USO,
+  TIPOS_COM_LIMPEZA,
   tituloVistoria,
 } from '../../models/vistoria';
 import { descreverRegistro } from '../../models/responsavelTecnico';
@@ -100,6 +113,157 @@ function gradeFotos(fotos: Foto[], urls: Map<string, string>, inicio: number): s
     .join('')}</div>`;
 }
 
+/** Tabela compacta "item | resposta", dois pares por linha. Respostas já em HTML. */
+function tabelaVerificacao(itens: [rotulo: string, resposta: string][]): string {
+  const linhas: string[] = [];
+  for (let i = 0; i < itens.length; i += 2) {
+    const [r1, v1] = itens[i]!;
+    const par2 = itens[i + 1];
+    linhas.push(
+      `<tr><th>${esc(r1)}</th><td>${v1}</td>${par2 ? `<th>${esc(par2[0])}</th><td>${par2[1]}</td>` : '<th></th><td></td>'}</tr>`,
+    );
+  }
+  return `<table class="rel-verif"><colgroup><col class="c-item"><col class="c-resp"><col class="c-item"><col class="c-resp"></colgroup><tbody>${linhas.join('')}</tbody></table>`;
+}
+
+const alerta = (texto: string): string => `<p class="rel-alerta"><strong>Atenção:</strong> ${esc(texto)}</p>`;
+
+/** "Sim" / "Não" (destacado como não conformidade) / "N/A". */
+function respostaVerificacao(r: RespostaVerificacao | null): string {
+  if (r === null) return VAZIO;
+  return r === 'nao' ? `<span class="rel-nc">${LABEL_RESPOSTA.nao}</span>` : esc(LABEL_RESPOSTA[r]);
+}
+
+const metros = (m: number | null): string => (m === null ? VAZIO : `${formatarNumero(m, 0)} m`);
+
+function blocoCaptacaoSanitaria(e3: Vistoria['etapa3']): string {
+  const d = e3.distancias;
+  const distancias: [string, string][] = (Object.keys(LABEL_DISTANCIA) as (keyof typeof LABEL_DISTANCIA)[]).map((k) => [
+    LABEL_DISTANCIA[k],
+    metros(d[k]),
+  ]);
+  if (d.outraFonte.trim() || d.outraFonteM !== null) distancias.push([d.outraFonte.trim() || 'Outra fonte', metros(d.outraFonteM)]);
+
+  const r = e3.reservatorio;
+  const reservatorio =
+    r.possui === null
+      ? VAZIO
+      : !r.possui
+        ? 'Não há'
+        : [
+            `Sim${r.material.trim() ? ` — ${esc(r.material.trim())}` : ''}`,
+            r.tampado === true ? 'tampado' : r.tampado === false ? '<span class="rel-nc">sem tampa</span>' : '',
+            r.ultimaLimpeza.trim() ? `última limpeza: ${esc(r.ultimaLimpeza.trim())}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
+
+  return `
+    <div class="rel-bloco">
+      <h3>Proteção sanitária da captação</h3>
+      ${tabelaVerificacao((Object.keys(LABEL_PROTECAO) as ItemProtecaoSanitaria[]).map((k) => [LABEL_PROTECAO[k], respostaVerificacao(e3.protecao[k])]))}
+    </div>
+    <div class="rel-bloco">
+      <h3>Distância da captação a fontes de contaminação</h3>
+      ${tabelaVerificacao(distancias)}
+      <p class="rel-nota">— = fonte inexistente no imóvel ou distância não medida.</p>
+    </div>
+    <div class="rel-bloco rel-bloco-espaco">${tabelaCampos(linha('Reservatório', reservatorio))}</div>`;
+}
+
+function blocoConsumoHumano(e4: Vistoria['etapa4']): string {
+  if (!e4.usos.includes('consumo-humano')) return '';
+  const ch = e4.consumoHumano;
+  const tratamento =
+    ch.tratada === null
+      ? VAZIO
+      : !ch.tratada
+        ? '<span class="rel-nc">Não recebe tratamento</span>'
+        : ch.tratamentos.length
+          ? ch.tratamentos
+              .map((t) => (t === 'outro' && ch.tratamentoOutro.trim() ? esc(ch.tratamentoOutro.trim()) : esc(LABEL_TRATAMENTO[t])))
+              .join(', ')
+          : 'Sim (tipo não informado)';
+  const analise =
+    ch.analiseRealizada === null
+      ? VAZIO
+      : !ch.analiseRealizada
+        ? 'Não realizada'
+        : [
+            `Realizada${ch.analiseData ? ` em ${esc(formatarData(ch.analiseData))}` : ''}${ch.analiseLaboratorio.trim() ? ` — ${esc(ch.analiseLaboratorio.trim())}` : ''}`,
+            ch.coliformes
+              ? `Coliformes / <i>E. coli</i>: ${ch.coliformes === 'presenca' ? `<span class="rel-nc">${LABEL_COLIFORMES.presenca}</span>` : `<span class="rel-ok">${LABEL_COLIFORMES.ausencia}</span>`}`
+              : '',
+            ch.analiseObservacao.trim() ? `<small>${esc(ch.analiseObservacao.trim())}</small>` : '',
+          ]
+            .filter(Boolean)
+            .join('<br>');
+  return `<div class="rel-bloco">
+    <h3>Água para consumo humano</h3>
+    ${tabelaCampos(`${linha('Tratamento', tratamento)}${linha('Análise da água', analise)}`)}
+    ${ch.tratada === false ? alerta('água destinada ao consumo humano sem tratamento / desinfecção.') : ''}
+    ${ch.analiseRealizada && ch.coliformes === 'presenca' ? alerta('análise indicou presença de coliformes / E. coli.') : ''}
+  </div>`;
+}
+
+function blocoFuncionamentoEsgoto(e5: Vistoria['etapa5']): string {
+  const cinzas =
+    e5.aguasCinzas === null
+      ? VAZIO
+      : `${e5.aguasCinzas === 'ceu-aberto' ? `<span class="rel-nc">${LABEL_AGUAS_CINZAS['ceu-aberto']}</span>` : esc(LABEL_AGUAS_CINZAS[e5.aguasCinzas])}${
+          e5.aguasCinzasDescricao.trim() && e5.aguasCinzas !== 'mesmo-sistema' && e5.aguasCinzas !== 'ceu-aberto'
+            ? ` — ${esc(e5.aguasCinzasDescricao.trim())}`
+            : ''
+        }`;
+  const sinais =
+    e5.sinaisMauFuncionamento === null
+      ? VAZIO
+      : !e5.sinaisMauFuncionamento
+        ? 'Sem sinais'
+        : `<span class="rel-nc">${
+            e5.sinais.length
+              ? e5.sinais
+                  .map((s) => (s === 'outro' && e5.sinaisOutro.trim() ? esc(e5.sinaisOutro.trim()) : esc(LABEL_SINAIS[s])))
+                  .join(', ')
+              : 'Sim'
+          }</span>`;
+  const solo = e5.soloEncharcado
+    ? e5.soloEncharcado === 'sim'
+      ? '<span class="rel-nc">Sim</span>'
+      : esc(LABEL_SIM_NAO_VERIFICADO[e5.soloEncharcado])
+    : VAZIO;
+
+  let limpeza = '';
+  if (e5.tipo && TIPOS_COM_LIMPEZA.includes(e5.tipo)) {
+    const destino =
+      e5.destinoLodo === 'outro' && e5.destinoLodoOutro.trim()
+        ? esc(e5.destinoLodoOutro.trim())
+        : e5.destinoLodo
+          ? esc(LABEL_DESTINO_LODO[e5.destinoLodo])
+          : '';
+    const texto =
+      e5.limpeza === null
+        ? VAZIO
+        : e5.limpeza === 'sim'
+          ? `Última: ${e5.limpezaData.trim() ? esc(e5.limpezaData.trim()) : 'data não informada'}${destino ? ` · destino do lodo: ${destino}` : ''}`
+          : e5.limpeza === 'nunca'
+            ? '<span class="rel-nc">Nunca foi limpo</span>'
+            : esc(LABEL_LIMPEZA[e5.limpeza]);
+    limpeza = linha('Limpeza do tanque', texto);
+  }
+
+  return `<div class="rel-bloco">
+    <h3>Funcionamento e águas cinzas</h3>
+    ${tabelaCampos(`
+      ${linha('Águas cinzas', cinzas)}
+      ${linha('Mau funcionamento', sinais)}
+      ${linha('Solo encharcado / lençol raso', solo)}
+      ${limpeza}`)}
+    ${e5.aguasCinzas === 'ceu-aberto' ? alerta('águas cinzas lançadas a céu aberto.') : ''}
+    ${e5.sinaisMauFuncionamento ? alerta('sistema de esgoto com sinais de mau funcionamento.') : ''}
+  </div>`;
+}
+
 // ---------------------------------------------------------------------------
 // Documento
 // ---------------------------------------------------------------------------
@@ -109,7 +273,7 @@ function blocoIntervencao(int: IntervencaoAmbiental): string {
   const titulo = '<h3>Intervenções e autorização ambiental</h3>';
   if (int.ocorre !== true) {
     const texto = int.ocorre === false ? 'Não há intervenção em APP, curso hídrico ou lançamento de efluentes em corpo hídrico.' : VAZIO;
-    return `${titulo}${tabelaCampos(linha('Intervenção', texto))}`;
+    return `<div class="rel-bloco">${titulo}${tabelaCampos(linha('Intervenção', texto))}</div>`;
   }
   const num = int.numeroAutorizacao.trim();
   const autorizacao =
@@ -120,10 +284,11 @@ function blocoIntervencao(int: IntervencaoAmbiental): string {
         : int.autorizacaoCetesb === 'nao'
           ? 'Não possui'
           : VAZIO;
-  return `${titulo}
+  return `<div class="rel-bloco">${titulo}
     ${checklist(LABEL_INTERVENCAO, int.tipos, { chave: 'outro', texto: int.tipoOutroDescricao })}
     ${tabelaCampos(linha('Autorização CETESB', autorizacao))}
-    ${int.autorizacaoCetesb === 'nao' ? '<p class="rel-alerta"><strong>Atenção:</strong> intervenção sem autorização da CETESB.</p>' : ''}`;
+    ${int.autorizacaoCetesb === 'nao' ? alerta('intervenção sem autorização da CETESB.') : ''}
+  </div>`;
 }
 
 /** Cabeçalho repetido em todas as páginas: logotipo + instituição à esquerda, identificação à direita. */
@@ -222,7 +387,7 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
         ${grupo('Proprietário e imóvel')}
         ${linha('Proprietário', val(e1.proprietario.nome), 'CPF / CNPJ', val(e1.proprietario.cpfCnpj))}
         ${linha('Imóvel', val(e1.proprietario.endereco), 'Telefone', val(e1.proprietario.telefone))}
-        ${linha('Município', val(e1.proprietario.municipio))}
+        ${linha('Município', val(e1.proprietario.municipio), 'Moradores', e1.moradores === null ? VAZIO : esc(String(e1.moradores)))}
       `)}
     </section>
 
@@ -249,6 +414,7 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
           ? linha('Outorga', 'Sim', 'Código SP Águas', val(e3.codigoSpAguas))
           : linha('Outorga', e3.possuiOutorga === false ? 'Não possui' : VAZIO),
       )}
+      ${blocoCaptacaoSanitaria(e3)}
       ${blocoTexto('Condições técnicas observadas', e3.condicoesTecnicas)}
       ${referenciaFotos(1, e3.fotos.length)}
     </section>
@@ -257,6 +423,7 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
       <h2>4. Utilização da água e fluxograma</h2>
       <h3>Usos da água</h3>
       ${checklist(LABEL_USO, e4.usos, { chave: 'outro', texto: e4.usoOutroDescricao })}
+      ${blocoConsumoHumano(e4)}
       <h3>Fluxograma do sistema</h3>
       ${
         e4.fluxograma.pngDataUrl
@@ -270,7 +437,8 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
       <h2>5. Lançamento de efluentes</h2>
       <h3>Sistema de tratamento / destinação</h3>
       ${checklist(LABEL_TIPO_EFLUENTE, [e5.tipo], { chave: 'outro', texto: e5.tipoOutroDescricao })}
-      ${e5.tipo === 'lancamento-irregular' ? '<p class="rel-alerta"><strong>Atenção:</strong> constatado lançamento irregular de efluentes.</p>' : ''}
+      ${e5.tipo === 'lancamento-irregular' ? alerta('constatado lançamento irregular de efluentes.') : ''}
+      ${blocoFuncionamentoEsgoto(e5)}
       ${blocoTexto('Condições operacionais', e5.condicoesOperacionais)}
       ${blocoTexto('Distâncias relevantes', e5.distanciasRelevantes)}
       ${referenciaFotos(inicioEfluentes, e5.fotos.length)}

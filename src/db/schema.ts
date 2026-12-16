@@ -21,7 +21,7 @@ export const DB_VERSION = 2;
  * Versão do FORMATO do documento Vistoria.
  * Incrementar a cada mudança no modelo e registrar a migração em MIGRACOES_DOC (migrations.ts).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export interface VistoriaDB extends DBSchema {
   perfilFiscal: { key: string; value: FiscalProfile };

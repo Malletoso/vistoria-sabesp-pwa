@@ -50,6 +50,9 @@ const MIGRACOES_DOC: Record<number, (doc: Doc) => Doc> = {
   2: (doc) => ({ ...doc, schemaVersion: 3 }),
   // v4: etapa2.intervencao (intervenção em APP/curso hídrico/lançamento + autorização CETESB).
   3: (doc) => ({ ...doc, schemaVersion: 4 }),
+  // v5: moradores; proteção sanitária, distâncias e reservatório (captação); tratamento e análise
+  // da água (consumo humano); águas cinzas, sinais de mau funcionamento, solo e limpeza (efluentes).
+  4: (doc) => ({ ...doc, schemaVersion: 5 }),
 };
 
 export class VersaoFuturaError extends Error {

@@ -129,6 +129,8 @@ export interface Identificacao {
   contratadaId: string | null;
   responsavelTecnicoId: string | null;
   proprietario: Proprietario;
+  /** schema v5: moradores permanentes do imóvel. */
+  moradores: number | null;
   artProjeto: string;
   artExecucao: string;
 }
@@ -167,8 +169,56 @@ export interface CaptacaoAgua {
   possuiOutorga: boolean | null;
   /** schema v3: código/número da outorga no sistema SP Águas. */
   codigoSpAguas: string;
+  /** schema v5: verificação item a item da proteção sanitária da captação. */
+  protecao: Record<ItemProtecaoSanitaria, RespostaVerificacao | null>;
+  /** schema v5: distâncias (m) da captação a fontes de contaminação; null = não informado / não há. */
+  distancias: DistanciasCaptacao;
+  /** schema v5 */
+  reservatorio: Reservatorio;
   condicoesTecnicas: string;
   fotos: Foto[];
+}
+
+export type RespostaVerificacao = 'sim' | 'nao' | 'na';
+export type ItemProtecaoSanitaria =
+  | 'laje'
+  | 'tampa'
+  | 'cercamento'
+  | 'vedacaoAnular'
+  | 'montante'
+  | 'drenagem';
+
+export interface DistanciasCaptacao {
+  fossaM: number | null;
+  sumidouroM: number | null;
+  criacaoAnimalM: number | null;
+  agrotoxicoCombustivelM: number | null;
+  outraFonte: string;
+  outraFonteM: number | null;
+}
+
+export interface Reservatorio {
+  possui: boolean | null;
+  material: string;
+  tampado: boolean | null;
+  /** Texto livre: "há 6 meses", "03/2025", "nunca"… */
+  ultimaLimpeza: string;
+}
+
+export type TipoTratamentoAgua = 'cloracao' | 'filtro' | 'fervura' | 'outro';
+export type ResultadoColiformes = 'ausencia' | 'presenca';
+
+/** schema v5: água destinada ao consumo humano. */
+export interface AguaConsumoHumano {
+  /** Recebe tratamento/desinfecção antes do consumo? */
+  tratada: boolean | null;
+  tratamentos: TipoTratamentoAgua[];
+  tratamentoOutro: string;
+  analiseRealizada: boolean | null;
+  analiseData: DataLocal;
+  analiseLaboratorio: string;
+  coliformes: ResultadoColiformes | null;
+  analiseObservacao: string;
 }
 
 export interface Fluxograma {
@@ -179,12 +229,34 @@ export interface Fluxograma {
 export interface UtilizacaoFluxograma {
   usos: UsoAgua[];
   usoOutroDescricao: string;
+  /** schema v5 (preenchido quando há uso para consumo humano) */
+  consumoHumano: AguaConsumoHumano;
   fluxograma: Fluxograma;
 }
+
+export type DestinoAguasCinzas = 'mesmo-sistema' | 'sistema-proprio' | 'ceu-aberto' | 'outro';
+export type SinalMauFuncionamento = 'extravasamento' | 'odor' | 'afloramento' | 'vetores' | 'outro';
+export type SimNaoVerificado = 'sim' | 'nao' | 'nao-verificado';
+export type SituacaoLimpeza = 'sim' | 'nunca' | 'nao-sabe';
+export type DestinoLodo = 'limpa-fossa' | 'outro' | 'nao-sabe';
 
 export interface LancamentoEfluentes {
   tipo: TipoEfluente | null;
   tipoOutroDescricao: string;
+  /** schema v5: destino das águas cinzas (pia, tanque, chuveiro). */
+  aguasCinzas: DestinoAguasCinzas | null;
+  aguasCinzasDescricao: string;
+  /** schema v5: há sinais de mau funcionamento? */
+  sinaisMauFuncionamento: boolean | null;
+  sinais: SinalMauFuncionamento[];
+  sinaisOutro: string;
+  /** schema v5: solo encharcado / lençol freático raso no local de infiltração. */
+  soloEncharcado: SimNaoVerificado | null;
+  /** schema v5: limpeza (esgotamento) da fossa / biodigestor. */
+  limpeza: SituacaoLimpeza | null;
+  limpezaData: string;
+  destinoLodo: DestinoLodo | null;
+  destinoLodoOutro: string;
   condicoesOperacionais: string;
   distanciasRelevantes: string;
   fotos: Foto[];

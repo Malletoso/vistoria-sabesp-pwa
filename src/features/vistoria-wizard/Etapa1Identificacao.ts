@@ -56,6 +56,7 @@ export const renderEtapa1: RenderEtapa = (ctx) => {
         </label>
         ${campoTexto('Telefone', 'etapa1.proprietario.telefone', { tipo: 'tel' })}
         ${campoTexto('Município', 'etapa1.proprietario.municipio')}
+        ${campoTexto('Nº de moradores (permanentes)', 'etapa1.moradores', { attrs: 'data-type="number" inputmode="numeric"' })}
         ${campoTexto('Endereço / denominação do imóvel', 'etapa1.proprietario.endereco', { classe: 'campo-largo', placeholder: 'Ex.: Sítio Boa Esperança, Bairro dos Pires' })}
       </div>
     </fieldset>

@@ -172,6 +172,7 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
     responsavelTecnicoId: rt.id,
     artProjeto: '2620260000000',
     artExecucao: '2620260000001',
+    moradores: 4,
   });
   Object.assign(v.etapa1.proprietario, {
     nome: 'José da Silva (exemplo)',
@@ -212,6 +213,16 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
     tipo: 'poco-tubular',
     possuiOutorga: true,
     codigoSpAguas: '0000000 (exemplo)',
+    protecao: { laje: 'sim', tampa: 'nao', cercamento: 'nao', vedacaoAnular: 'sim', montante: 'sim', drenagem: 'sim' },
+    distancias: {
+      fossaM: 28,
+      sumidouroM: 32,
+      criacaoAnimalM: 60,
+      agrotoxicoCombustivelM: null,
+      outraFonte: '',
+      outraFonteM: null,
+    },
+    reservatorio: { possui: true, material: 'polietileno, 1.000 L', tampado: true, ultimaLimpeza: 'há 8 meses' },
     condicoesTecnicas:
       'Poço tubular com profundidade informada de 80 m, revestimento em PVC geomecânico.\n' +
       'Laje de proteção sanitária de concreto (1 m²) em bom estado; tampa metálica sem vedação adequada.\n' +
@@ -219,13 +230,27 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
   });
   Object.assign(v.etapa4, {
     usos: ['consumo-humano', 'dessedentacao-animal', 'limpeza'],
+    consumoHumano: {
+      tratada: true,
+      tratamentos: ['filtro'],
+      tratamentoOutro: '',
+      analiseRealizada: true,
+      analiseData: hojeISO(new Date(Date.now() - 45 * 864e5)),
+      analiseLaboratorio: 'Laboratório Exemplo',
+      coliformes: 'ausencia',
+      analiseObservacao: '',
+    },
     fluxograma: { pngDataUrl: fluxogramaIlustrativo(), strokesJson: null },
   });
   Object.assign(v.etapa5, {
     tipo: 'fossa-filtro-sumidouro',
-    condicoesOperacionais:
-      'Fossa séptica e filtro anaeróbio pré-moldados, tampas íntegras, sem sinais de extravasamento.\n' +
-      'Último esgotamento da fossa informado há cerca de 2 anos.',
+    aguasCinzas: 'mesmo-sistema',
+    sinaisMauFuncionamento: false,
+    soloEncharcado: 'nao',
+    limpeza: 'sim',
+    limpezaData: 'há cerca de 2 anos',
+    destinoLodo: 'limpa-fossa',
+    condicoesOperacionais: 'Fossa séptica e filtro anaeróbio pré-moldados, tampas íntegras.',
     distanciasRelevantes: 'Sumidouro a ≈ 32 m do poço tubular; ≈ 85 m do Córrego do Pires; 6 m da divisa do imóvel.',
   });
   v.parecer = {
@@ -235,7 +260,7 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
       'Foram identificadas não conformidades de baixa gravidade na proteção sanitária do poço.',
     recomendacoes:
       '1. Substituir a tampa do poço por modelo com vedação sanitária.\n' +
-      '2. Cercar a área de proteção do poço (raio mínimo de 10 m).\n' +
+      '2. Cercar a área de proteção do poço, impedindo o acesso de animais.\n' +
       '3. Programar a limpeza (esgotamento) da fossa séptica.',
   };
 

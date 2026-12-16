@@ -88,6 +88,24 @@
 }
 .rel-vazio { color: #9aa3ae; }
 
+/* Lista de verificação / medidas: dois pares "item | resposta" por linha */
+.rel-verif { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rel-verif col.c-item { width: 37%; }
+.rel-verif col.c-resp { width: 13%; }
+.rel-verif th, .rel-verif td { border: 1px solid var(--rel-borda); padding: 1.1mm 2mm; vertical-align: middle; }
+.rel-verif th { font-weight: 400; text-align: left; background: #fff; }
+.rel-verif td { text-align: center; font-weight: 600; background: var(--rel-rotulo); }
+.rel-verif tr { break-inside: avoid; }
+.rel-nota { margin: 1mm 0 0; font-size: 7.5pt; color: #5b6675; }
+/* Não conformidade em destaque */
+.rel-nc { color: #b42318; font-weight: 700; }
+.rel-ok { color: #166534; }
+.rel-alerta + .rel-alerta { margin-top: 1.5mm; }
+/* Título + conteúdo que não devem ser separados por quebra de página */
+.rel-bloco { break-inside: avoid; }
+.rel-bloco-espaco { margin-top: 2mm; }
+.rel-bloco > .rel-check { margin-bottom: 1.5mm; }
+
 /* Checklist (opções com caixas) */
 .rel-check { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.3mm 6mm; break-inside: avoid; }
 .rel-check li { display: flex; align-items: center; gap: 1.6mm; color: #7b8592; }

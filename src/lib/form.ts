@@ -157,6 +157,22 @@ export function grupoRadio(
     .join('')}</div>`;
 }
 
+/** Linha de lista de verificação: rótulo + Sim / Não / N/A (compacta, para tablet). */
+export function linhaVerificacao(bind: string, rotulo: string): string {
+  const nome = `r-${bind.replace(/\./g, '-')}`;
+  const opcoes = [
+    ['sim', 'Sim'],
+    ['nao', 'Não'],
+    ['na', 'N/A'],
+  ]
+    .map(
+      ([valor, texto]) =>
+        `<label class="verif-opcao verif-${valor}"><input type="radio" name="${nome}" data-bind="${esc(bind)}" value="${valor}"><span>${texto}</span></label>`,
+    )
+    .join('');
+  return `<div class="verif-linha" role="radiogroup" aria-label="${esc(rotulo)}"><span class="verif-rotulo">${esc(rotulo)}</span><div class="verif-opcoes">${opcoes}</div></div>`;
+}
+
 export function grupoCheckbox(bind: string, rotulos: Record<string, string>): string {
   return `<div class="opcoes">${Object.entries(rotulos)
     .map(

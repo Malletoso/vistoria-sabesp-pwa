@@ -3,7 +3,17 @@ import type {
   Bioma,
   Coordenada,
   FiscalSnapshot,
+  DestinoAguasCinzas,
+  DestinoLodo,
+  DistanciasCaptacao,
+  ItemProtecaoSanitaria,
   NumeroEtapa,
+  RespostaVerificacao,
+  ResultadoColiformes,
+  SimNaoVerificado,
+  SinalMauFuncionamento,
+  SituacaoLimpeza,
+  TipoTratamentoAgua,
   SituacaoAutorizacao,
   SituacaoParecer,
   StatusVistoria,
@@ -91,6 +101,72 @@ export const LABEL_AUTORIZACAO: Record<SituacaoAutorizacao, string> = {
   nao: 'Não possui',
 };
 
+export const LABEL_RESPOSTA: Record<RespostaVerificacao, string> = { sim: 'Sim', nao: 'Não', na: 'N/A' };
+
+export const LABEL_PROTECAO: Record<ItemProtecaoSanitaria, string> = {
+  laje: 'Laje de proteção sanitária',
+  tampa: 'Tampa vedada / caixa de captação fechada',
+  cercamento: 'Área cercada (sem acesso de animais)',
+  vedacaoAnular: 'Vedação do espaço anular (cimentação)',
+  montante: 'Captação a montante das fontes de contaminação',
+  drenagem: 'Desvio de enxurrada / drenagem superficial',
+};
+
+export const LABEL_DISTANCIA: Record<Exclude<keyof DistanciasCaptacao, 'outraFonte' | 'outraFonteM'>, string> = {
+  fossaM: 'Fossa séptica / biodigestor',
+  sumidouroM: 'Sumidouro / vala de infiltração',
+  criacaoAnimalM: 'Criação animal (curral, pocilga, esterqueira)',
+  agrotoxicoCombustivelM: 'Depósito de agrotóxico / combustível',
+};
+
+export const LABEL_TRATAMENTO: Record<TipoTratamentoAgua, string> = {
+  cloracao: 'Cloração (clorador / hipoclorito)',
+  filtro: 'Filtro',
+  fervura: 'Fervura',
+  outro: 'Outro',
+};
+
+export const LABEL_COLIFORMES: Record<ResultadoColiformes, string> = {
+  ausencia: 'Ausência',
+  presenca: 'Presença',
+};
+
+export const LABEL_AGUAS_CINZAS: Record<DestinoAguasCinzas, string> = {
+  'mesmo-sistema': 'Mesmo sistema do esgoto (fossa / biodigestor)',
+  'sistema-proprio': 'Sistema próprio (vala, círculo de bananeiras…)',
+  'ceu-aberto': 'Lançadas a céu aberto',
+  outro: 'Outro',
+};
+
+export const LABEL_SINAIS: Record<SinalMauFuncionamento, string> = {
+  extravasamento: 'Extravasamento',
+  odor: 'Odor',
+  afloramento: 'Afloramento de esgoto no solo',
+  vetores: 'Vetores (moscas, mosquitos, ratos)',
+  outro: 'Outro',
+};
+
+export const LABEL_SIM_NAO_VERIFICADO: Record<SimNaoVerificado, string> = {
+  sim: 'Sim',
+  nao: 'Não',
+  'nao-verificado': 'Não verificado',
+};
+
+export const LABEL_LIMPEZA: Record<SituacaoLimpeza, string> = {
+  sim: 'Já foi limpa',
+  nunca: 'Nunca foi limpa',
+  'nao-sabe': 'Não sabe informar',
+};
+
+export const LABEL_DESTINO_LODO: Record<DestinoLodo, string> = {
+  'limpa-fossa': 'Caminhão limpa-fossa',
+  outro: 'Outro',
+  'nao-sabe': 'Não sabe informar',
+};
+
+/** Sistemas com tanque que precisa de limpeza periódica. */
+export const TIPOS_COM_LIMPEZA: readonly TipoEfluente[] = ['fossa-filtro-sumidouro', 'biodigestor'];
+
 export const LABEL_SITUACAO: Record<SituacaoParecer, string> = {
   conforme: 'Conforme',
   'conforme-ressalvas': 'Conforme com ressalvas',
@@ -135,6 +211,7 @@ export function novaVistoria(fiscal?: FiscalSnapshot): Vistoria {
       contratadaId: null,
       responsavelTecnicoId: null,
       proprietario: { nome: '', cpfCnpj: '', telefone: '', endereco: '', municipio: '' },
+      moradores: null,
       artProjeto: '',
       artExecucao: '',
     },
@@ -149,11 +226,52 @@ export function novaVistoria(fiscal?: FiscalSnapshot): Vistoria {
       intervencao: { ocorre: null, tipos: [], tipoOutroDescricao: '', autorizacaoCetesb: null, numeroAutorizacao: '' },
       observacoes: '',
     },
-    etapa3: { tipo: null, tipoOutroDescricao: '', possuiOutorga: null, codigoSpAguas: '', condicoesTecnicas: '', fotos: [] },
-    etapa4: { usos: [], usoOutroDescricao: '', fluxograma: { pngDataUrl: null, strokesJson: null } },
+    etapa3: {
+      tipo: null,
+      tipoOutroDescricao: '',
+      possuiOutorga: null,
+      codigoSpAguas: '',
+      protecao: { laje: null, tampa: null, cercamento: null, vedacaoAnular: null, montante: null, drenagem: null },
+      distancias: {
+        fossaM: null,
+        sumidouroM: null,
+        criacaoAnimalM: null,
+        agrotoxicoCombustivelM: null,
+        outraFonte: '',
+        outraFonteM: null,
+      },
+      reservatorio: { possui: null, material: '', tampado: null, ultimaLimpeza: '' },
+      condicoesTecnicas: '',
+      fotos: [],
+    },
+    etapa4: {
+      usos: [],
+      usoOutroDescricao: '',
+      consumoHumano: {
+        tratada: null,
+        tratamentos: [],
+        tratamentoOutro: '',
+        analiseRealizada: null,
+        analiseData: '',
+        analiseLaboratorio: '',
+        coliformes: null,
+        analiseObservacao: '',
+      },
+      fluxograma: { pngDataUrl: null, strokesJson: null },
+    },
     etapa5: {
       tipo: null,
       tipoOutroDescricao: '',
+      aguasCinzas: null,
+      aguasCinzasDescricao: '',
+      sinaisMauFuncionamento: null,
+      sinais: [],
+      sinaisOutro: '',
+      soloEncharcado: null,
+      limpeza: null,
+      limpezaData: '',
+      destinoLodo: null,
+      destinoLodoOutro: '',
       condicoesOperacionais: '',
       distanciasRelevantes: '',
       fotos: [],
@@ -176,6 +294,11 @@ export interface Pendencia {
   mensagem: string;
 }
 
+/** O destino dos efluentes infiltra no solo (sumidouro / vala)? */
+function e5TemInfiltracao(v: Vistoria): boolean {
+  return v.etapa5.tipo === 'fossa-filtro-sumidouro' || v.etapa5.tipo === 'vala-infiltracao';
+}
+
 export function validarVistoria(v: Vistoria): Pendencia[] {
   const p: Pendencia[] = [];
   const add = (etapa: Pendencia['etapa'], nivel: Pendencia['nivel'], mensagem: string) =>
@@ -189,6 +312,7 @@ export function validarVistoria(v: Vistoria): Pendencia[] {
   if (!e1.responsavelTecnicoId) add(1, 'erro', 'Selecione o responsável técnico.');
   if (vazio(e1.proprietario.nome)) add(1, 'erro', 'Informe o nome do proprietário.');
   if (vazio(e1.proprietario.municipio)) add(1, 'aviso', 'Município não informado.');
+  if (e1.moradores === null) add(1, 'aviso', 'Informe o número de moradores do imóvel.');
   if (vazio(e1.artProjeto)) add(1, 'aviso', 'ART de projeto não informada.');
   if (vazio(e1.artExecucao)) add(1, 'aviso', 'ART de execução não informada.');
 
@@ -219,6 +343,12 @@ export function validarVistoria(v: Vistoria): Pendencia[] {
   if (e3.tipo === 'outro' && vazio(e3.tipoOutroDescricao)) add(3, 'aviso', 'Descreva o tipo de captação.');
   if (e3.possuiOutorga === null) add(3, 'aviso', 'Informe se a captação possui outorga.');
   if (e3.possuiOutorga === true && vazio(e3.codigoSpAguas)) add(3, 'aviso', 'Informe o código da outorga no SP Águas.');
+  if (Object.values(e3.protecao).some((r) => r === null)) add(3, 'aviso', 'Complete a verificação da proteção sanitária da captação.');
+  if (e5TemInfiltracao(v) && e3.distancias.sumidouroM === null) {
+    add(3, 'aviso', 'Informe a distância da captação ao sumidouro / vala de infiltração.');
+  }
+  if (e3.reservatorio.possui === null) add(3, 'aviso', 'Informe se há reservatório.');
+  if (e3.reservatorio.possui === true && e3.reservatorio.tampado === null) add(3, 'aviso', 'Informe se o reservatório é tampado.');
   if (e3.fotos.length === 0) add(3, 'aviso', 'Nenhuma foto da captação.');
   if (e3.fotos.some((f) => vazio(f.legenda))) add(3, 'aviso', 'Há fotos da captação sem legenda.');
 
@@ -226,12 +356,27 @@ export function validarVistoria(v: Vistoria): Pendencia[] {
   if (e4.usos.length === 0) add(4, 'erro', 'Selecione ao menos um uso da água.');
   if (e4.usos.includes('outro') && vazio(e4.usoOutroDescricao)) add(4, 'aviso', 'Descreva o outro uso.');
   if (!e4.fluxograma.pngDataUrl) add(4, 'aviso', 'Fluxograma não desenhado.');
+  if (e4.usos.includes('consumo-humano')) {
+    const ch = e4.consumoHumano;
+    if (ch.tratada === null) add(4, 'aviso', 'Informe se a água para consumo humano recebe tratamento.');
+    if (ch.tratada === true && ch.tratamentos.length === 0) add(4, 'aviso', 'Indique o tipo de tratamento da água.');
+    if (ch.analiseRealizada === null) add(4, 'aviso', 'Informe se há análise de qualidade da água.');
+    if (ch.analiseRealizada === true && ch.coliformes === null) add(4, 'aviso', 'Informe o resultado de coliformes / E. coli.');
+  }
 
   const e5 = v.etapa5;
   if (!e5.tipo) add(5, 'erro', 'Selecione o tipo de lançamento de efluentes.');
   if (e5.tipo === 'outro' && vazio(e5.tipoOutroDescricao)) add(5, 'aviso', 'Descreva o tipo de lançamento.');
   if (e5.tipo === 'lancamento-irregular' && vazio(e5.condicoesOperacionais)) {
     add(5, 'aviso', 'Lançamento irregular: descreva a situação nas condições operacionais.');
+  }
+  if (e5.aguasCinzas === null) add(5, 'aviso', 'Informe o destino das águas cinzas.');
+  if (e5.sinaisMauFuncionamento === null) add(5, 'aviso', 'Informe se há sinais de mau funcionamento.');
+  if (e5.sinaisMauFuncionamento === true && e5.sinais.length === 0) add(5, 'aviso', 'Indique os sinais de mau funcionamento.');
+  if (e5.soloEncharcado === null) add(5, 'aviso', 'Informe se o solo é encharcado / lençol freático raso.');
+  if (e5.tipo && TIPOS_COM_LIMPEZA.includes(e5.tipo)) {
+    if (e5.limpeza === null) add(5, 'aviso', 'Informe se o tanque já foi limpo (esgotamento).');
+    if (e5.limpeza === 'sim' && e5.destinoLodo === null) add(5, 'aviso', 'Informe o destino do lodo.');
   }
   if (e5.fotos.length === 0) add(5, 'aviso', 'Nenhuma foto do sistema de efluentes.');
   if (e5.fotos.some((f) => vazio(f.legenda))) add(5, 'aviso', 'Há fotos de efluentes sem legenda.');

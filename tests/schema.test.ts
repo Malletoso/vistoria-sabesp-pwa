@@ -84,7 +84,7 @@ describe('migrarVistoria', () => {
     delete e2.intervencao;
     e2.areasInteresseAmbiental = ['app'];
     const v = migrarVistoria(v3);
-    expect(v.schemaVersion).toBe(4);
+    expect(v.schemaVersion).toBe(SCHEMA_VERSION);
     expect(v.etapa2.intervencao).toEqual({
       ocorre: null,
       tipos: [],
@@ -93,6 +93,35 @@ describe('migrarVistoria', () => {
       numeroAutorizacao: '',
     });
     expect(v.etapa2.areasInteresseAmbiental).toEqual(['app']);
+  });
+
+  it('v4 → v5 ganha os blocos sanitários vazios e preserva o conteúdo existente', () => {
+    const v4 = structuredClone(novaVistoria()) as unknown as Record<string, unknown>;
+    v4.schemaVersion = 4;
+    const e1 = v4.etapa1 as Record<string, unknown>;
+    const e3 = v4.etapa3 as Record<string, unknown>;
+    const e4 = v4.etapa4 as Record<string, unknown>;
+    const e5 = v4.etapa5 as Record<string, unknown>;
+    delete e1.moradores;
+    for (const k of ['protecao', 'distancias', 'reservatorio']) delete e3[k];
+    delete e4.consumoHumano;
+    for (const k of ['aguasCinzas', 'aguasCinzasDescricao', 'sinaisMauFuncionamento', 'sinais', 'sinaisOutro', 'soloEncharcado', 'limpeza', 'limpezaData', 'destinoLodo', 'destinoLodoOutro']) {
+      delete e5[k];
+    }
+    e3.condicoesTecnicas = 'Laje ok';
+    e5.distanciasRelevantes = '30 m';
+    const v = migrarVistoria(v4);
+    const padrao = novaVistoria();
+    expect(v.schemaVersion).toBe(5);
+    expect(v.etapa1.moradores).toBeNull();
+    expect(v.etapa3.protecao).toEqual(padrao.etapa3.protecao);
+    expect(v.etapa3.distancias).toEqual(padrao.etapa3.distancias);
+    expect(v.etapa3.reservatorio).toEqual(padrao.etapa3.reservatorio);
+    expect(v.etapa4.consumoHumano).toEqual(padrao.etapa4.consumoHumano);
+    expect(v.etapa5.sinais).toEqual([]);
+    expect(v.etapa5.limpeza).toBeNull();
+    expect(v.etapa3.condicoesTecnicas).toBe('Laje ok');
+    expect(v.etapa5.distanciasRelevantes).toBe('30 m');
   });
 
   it('documento atual passa sem alterações de conteúdo', () => {
