@@ -3,7 +3,7 @@ import { esc, qs, toast } from '../../lib/dom';
 import { campoArea, campoTexto, grupoCheckbox, grupoRadio, opcoesSelect, vincularFormulario } from '../../lib/form';
 import { avisosCoordenada, decimalParaGMS, interpretarCoordenada, lerGPS, type Eixo } from '../../lib/geo';
 import { formatarDataHora, formatarNumero } from '../../lib/format';
-import { LABEL_AREA_INTERESSE, LABEL_BIOMA } from '../../models/vistoria';
+import { LABEL_AREA_INTERESSE, LABEL_AUTORIZACAO, LABEL_BIOMA, LABEL_INTERVENCAO } from '../../models/vistoria';
 
 export const renderEtapa2: RenderEtapa = (ctx) => {
   const { raiz, vistoria: v } = ctx;
@@ -54,6 +54,24 @@ export const renderEtapa2: RenderEtapa = (ctx) => {
     <fieldset class="card">
       <legend>Áreas de interesse ambiental</legend>
       ${grupoCheckbox('etapa2.areasInteresseAmbiental', LABEL_AREA_INTERESSE)}
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Intervenções e autorização CETESB</legend>
+      <p class="dica">O sistema envolve intervenção em APP, em curso hídrico ou lançamento de efluentes em corpo hídrico?</p>
+      ${grupoRadio('etapa2.intervencao.ocorre', { true: 'Sim', false: 'Não' }, { tipo: 'boolean' })}
+      <div data-se="etapa2.intervencao.ocorre=true" class="bloco-condicional">
+        <p class="rotulo-grupo">Tipo de intervenção</p>
+        ${grupoCheckbox('etapa2.intervencao.tipos', LABEL_INTERVENCAO)}
+        <div data-se="etapa2.intervencao.tipos~outro">
+          ${campoTexto('Descreva a intervenção', 'etapa2.intervencao.tipoOutroDescricao', { classe: 'campo-largo' })}
+        </div>
+        <p class="rotulo-grupo">Possui autorização da CETESB?</p>
+        ${grupoRadio('etapa2.intervencao.autorizacaoCetesb', LABEL_AUTORIZACAO)}
+        <div class="grade-2" data-se="etapa2.intervencao.autorizacaoCetesb=sim|em-analise">
+          ${campoTexto('Nº da autorização / processo CETESB', 'etapa2.intervencao.numeroAutorizacao', { attrs: 'autocomplete="off"' })}
+        </div>
+      </div>
     </fieldset>
 
     <fieldset class="card">

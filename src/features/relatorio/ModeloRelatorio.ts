@@ -199,6 +199,13 @@ export async function renderModeloRelatorio(raiz: HTMLElement): Promise<Limpeza>
     cursoHidricoDistanciaM: 85,
     cursoHidricoNome: 'Córrego do Pires',
     areasInteresseAmbiental: ['app', 'manancial'],
+    intervencao: {
+      ocorre: true,
+      tipos: ['app'],
+      tipoOutroDescricao: '',
+      autorizacaoCetesb: 'sim',
+      numeroAutorizacao: '00000000 (exemplo)',
+    },
     observacoes: 'Imóvel inserido em área de proteção de mananciais. Faixa de APP do córrego preservada, com vegetação nativa.',
   });
   Object.assign(v.etapa3, {

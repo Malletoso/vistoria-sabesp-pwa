@@ -48,6 +48,8 @@ const MIGRACOES_DOC: Record<number, (doc: Doc) => Doc> = {
   1: (doc) => ({ ...doc, schemaVersion: 2 }),
   // v3: etapa3.possuiOutorga / etapa3.codigoSpAguas (padrões via mesclarPadroes: não informado).
   2: (doc) => ({ ...doc, schemaVersion: 3 }),
+  // v4: etapa2.intervencao (intervenção em APP/curso hídrico/lançamento + autorização CETESB).
+  3: (doc) => ({ ...doc, schemaVersion: 4 }),
 };
 
 export class VersaoFuturaError extends Error {

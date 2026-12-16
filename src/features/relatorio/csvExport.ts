@@ -3,7 +3,9 @@ import { listarContratadas, listarResponsaveisTecnicos } from '../../db';
 import { baixarArquivo } from '../../lib/dom';
 import {
   LABEL_AREA_INTERESSE,
+  LABEL_AUTORIZACAO,
   LABEL_BIOMA,
+  LABEL_INTERVENCAO,
   LABEL_SITUACAO,
   LABEL_STATUS,
   LABEL_TIPO_CAPTACAO,
@@ -73,6 +75,17 @@ const COLUNAS: Coluna[] = [
   ['curso_hidrico_distancia_m', (v) => v.etapa2.cursoHidricoDistanciaM],
   ['curso_hidrico_nome', (v) => v.etapa2.cursoHidricoNome],
   ['areas_interesse_ambiental', (v) => v.etapa2.areasInteresseAmbiental.map((a) => LABEL_AREA_INTERESSE[a]).join(' | ')],
+  ['intervencao_ambiental', (v) => v.etapa2.intervencao.ocorre],
+  ['intervencao_tipos', (v) => (v.etapa2.intervencao.ocorre ? v.etapa2.intervencao.tipos.map((t) => LABEL_INTERVENCAO[t]).join(' | ') : '')],
+  ['intervencao_tipo_outro', (v) => (v.etapa2.intervencao.ocorre ? v.etapa2.intervencao.tipoOutroDescricao : '')],
+  ['autorizacao_cetesb', (v) => {
+    const i = v.etapa2.intervencao;
+    return i.ocorre && i.autorizacaoCetesb ? LABEL_AUTORIZACAO[i.autorizacaoCetesb] : '';
+  }],
+  ['autorizacao_cetesb_numero', (v) => {
+    const i = v.etapa2.intervencao;
+    return i.ocorre && i.autorizacaoCetesb && i.autorizacaoCetesb !== 'nao' ? i.numeroAutorizacao : '';
+  }],
   ['observacoes_ambientais', (v) => v.etapa2.observacoes],
   ['captacao_tipo', (v) => (v.etapa3.tipo ? LABEL_TIPO_CAPTACAO[v.etapa3.tipo] : '')],
   ['captacao_tipo_outro', (v) => v.etapa3.tipoOutroDescricao],

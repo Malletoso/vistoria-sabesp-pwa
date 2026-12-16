@@ -141,7 +141,23 @@ export interface LocalizacaoAmbiental {
   cursoHidricoDistanciaM: number | null;
   cursoHidricoNome: string;
   areasInteresseAmbiental: AreaInteresseAmbiental[];
+  /** schema v4 */
+  intervencao: IntervencaoAmbiental;
   observacoes: string;
+}
+
+export type TipoIntervencao = 'app' | 'curso-hidrico' | 'lancamento-corpo-hidrico' | 'supressao-vegetacao' | 'outro';
+export type SituacaoAutorizacao = 'sim' | 'em-analise' | 'nao';
+
+/** Intervenção em APP / curso hídrico / lançamento de efluente e a autorização da CETESB (schema v4). */
+export interface IntervencaoAmbiental {
+  /** O sistema envolve intervenção? (null = não informado) */
+  ocorre: boolean | null;
+  tipos: TipoIntervencao[];
+  tipoOutroDescricao: string;
+  autorizacaoCetesb: SituacaoAutorizacao | null;
+  /** Nº da autorização ou do processo. */
+  numeroAutorizacao: string;
 }
 
 export interface CaptacaoAgua {

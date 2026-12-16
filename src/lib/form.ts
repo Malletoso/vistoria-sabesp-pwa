@@ -10,7 +10,7 @@ import { esc } from './dom';
  *  <input type="checkbox" data-bind="etapa4.usos" data-array value="irrigacao">  membro de array
  *
  * Elementos com data-se="caminho=valor" (igualdade) ou data-se="caminho~valor" (array contém)
- * são mostrados/ocultados por atualizarCondicionais().
+ * são mostrados/ocultados por atualizarCondicionais(). Alternativas com "|": data-se="caminho=a|b".
  */
 
 type Registro = Record<string, unknown>;
@@ -122,7 +122,11 @@ export function atualizarCondicionais(raiz: ParentNode, alvo: object): void {
     if (!m) continue;
     const [, caminho, op, esperado] = m;
     const atual = obterCaminho(alvo, caminho!);
-    el.hidden = !(op === '~' ? Array.isArray(atual) && atual.includes(esperado) : String(atual) === esperado);
+    // "a|b" = qualquer uma das alternativas.
+    const alternativas = esperado!.split('|');
+    el.hidden = !(op === '~'
+      ? Array.isArray(atual) && alternativas.some((a) => atual.includes(a))
+      : alternativas.includes(String(atual)));
   }
 }
 

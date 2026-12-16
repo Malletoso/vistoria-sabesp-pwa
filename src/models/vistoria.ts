@@ -4,10 +4,12 @@ import type {
   Coordenada,
   FiscalSnapshot,
   NumeroEtapa,
+  SituacaoAutorizacao,
   SituacaoParecer,
   StatusVistoria,
   TipoCaptacao,
   TipoEfluente,
+  TipoIntervencao,
   UsoAgua,
   Vistoria,
 } from '../types';
@@ -75,6 +77,20 @@ export const LABEL_AREA_INTERESSE: Record<AreaInteresseAmbiental, string> = {
   outro: 'Outra',
 };
 
+export const LABEL_INTERVENCAO: Record<TipoIntervencao, string> = {
+  app: 'Intervenção em APP',
+  'curso-hidrico': 'Intervenção em curso hídrico (travessia, canalização, barramento…)',
+  'lancamento-corpo-hidrico': 'Lançamento de efluentes em corpo hídrico',
+  'supressao-vegetacao': 'Supressão de vegetação nativa',
+  outro: 'Outra',
+};
+
+export const LABEL_AUTORIZACAO: Record<SituacaoAutorizacao, string> = {
+  sim: 'Sim, possui',
+  'em-analise': 'Protocolada / em análise',
+  nao: 'Não possui',
+};
+
 export const LABEL_SITUACAO: Record<SituacaoParecer, string> = {
   conforme: 'Conforme',
   'conforme-ressalvas': 'Conforme com ressalvas',
@@ -130,6 +146,7 @@ export function novaVistoria(fiscal?: FiscalSnapshot): Vistoria {
       cursoHidricoDistanciaM: null,
       cursoHidricoNome: '',
       areasInteresseAmbiental: [],
+      intervencao: { ocorre: null, tipos: [], tipoOutroDescricao: '', autorizacaoCetesb: null, numeroAutorizacao: '' },
       observacoes: '',
     },
     etapa3: { tipo: null, tipoOutroDescricao: '', possuiOutorga: null, codigoSpAguas: '', condicoesTecnicas: '', fotos: [] },
@@ -184,6 +201,17 @@ export function validarVistoria(v: Vistoria): Pendencia[] {
   if (e2.cursoHidricoProximo === null) add(2, 'aviso', 'Informe se há curso hídrico próximo.');
   if (e2.cursoHidricoProximo === true && e2.cursoHidricoDistanciaM === null) {
     add(2, 'aviso', 'Informe a distância até o curso hídrico.');
+  }
+  const int = e2.intervencao;
+  if (int.ocorre === null) {
+    add(2, 'aviso', 'Informe se há intervenção em APP, curso hídrico ou lançamento de efluentes.');
+  } else if (int.ocorre) {
+    if (int.tipos.length === 0) add(2, 'aviso', 'Indique o tipo de intervenção.');
+    if (int.tipos.includes('outro') && vazio(int.tipoOutroDescricao)) add(2, 'aviso', 'Descreva a outra intervenção.');
+    if (!int.autorizacaoCetesb) add(2, 'aviso', 'Informe se há autorização da CETESB para a intervenção.');
+    else if (int.autorizacaoCetesb !== 'nao' && vazio(int.numeroAutorizacao)) {
+      add(2, 'aviso', 'Informe o nº da autorização / processo CETESB.');
+    }
   }
 
   const e3 = v.etapa3;

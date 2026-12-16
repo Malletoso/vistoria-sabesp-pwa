@@ -115,6 +115,11 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .campo-largo { grid-column: 1 / -1; }
 .campo { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; font-size: .92rem; }
 .campo > span, .campo > label { color: #334155; }
+/* Sub-bloco revelado por uma resposta (ex.: "Sim" → detalhes) */
+.bloco-condicional { margin-top: .9rem; padding-left: .9rem; border-left: 3px solid var(--borda); }
+.rotulo-grupo { margin: .9rem 0 .4rem; font-weight: 600; font-size: .92rem; color: #334155; }
+.bloco-condicional > .rotulo-grupo:first-child { margin-top: 0; }
+
 /* Select + botão "+ Nova" na mesma linha */
 .campo-com-acao { display: flex; gap: .5rem; align-items: stretch; }
 .campo-com-acao > select { flex: 1; min-width: 0; }

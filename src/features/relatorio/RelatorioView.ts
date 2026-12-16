@@ -1,5 +1,12 @@
 import './relatorio.css';
-import type { ConfiguracaoRelatorio, Contratada, Foto, ResponsavelTecnico, Vistoria } from '../../types';
+import type {
+  ConfiguracaoRelatorio,
+  Contratada,
+  Foto,
+  IntervencaoAmbiental,
+  ResponsavelTecnico,
+  Vistoria,
+} from '../../types';
 import type { Limpeza, Parametros } from '../../router';
 import {
   obterConfigRelatorio,
@@ -13,6 +20,7 @@ import { dataPorExtenso, formatarData, formatarDataHora, formatarNumero } from '
 import {
   LABEL_AREA_INTERESSE,
   LABEL_BIOMA,
+  LABEL_INTERVENCAO,
   LABEL_SITUACAO,
   LABEL_TIPO_CAPTACAO,
   LABEL_TIPO_EFLUENTE,
@@ -95,6 +103,28 @@ function gradeFotos(fotos: Foto[], urls: Map<string, string>, inicio: number): s
 // ---------------------------------------------------------------------------
 // Documento
 // ---------------------------------------------------------------------------
+
+/** Intervenção em APP / curso hídrico / lançamento e a autorização CETESB. */
+function blocoIntervencao(int: IntervencaoAmbiental): string {
+  const titulo = '<h3>Intervenções e autorização ambiental</h3>';
+  if (int.ocorre !== true) {
+    const texto = int.ocorre === false ? 'Não há intervenção em APP, curso hídrico ou lançamento de efluentes em corpo hídrico.' : VAZIO;
+    return `${titulo}${tabelaCampos(linha('Intervenção', texto))}`;
+  }
+  const num = int.numeroAutorizacao.trim();
+  const autorizacao =
+    int.autorizacaoCetesb === 'sim'
+      ? `Possui${num ? ` — nº ${esc(num)}` : ''}`
+      : int.autorizacaoCetesb === 'em-analise'
+        ? `Protocolada / em análise${num ? ` — processo ${esc(num)}` : ''}`
+        : int.autorizacaoCetesb === 'nao'
+          ? 'Não possui'
+          : VAZIO;
+  return `${titulo}
+    ${checklist(LABEL_INTERVENCAO, int.tipos, { chave: 'outro', texto: int.tipoOutroDescricao })}
+    ${tabelaCampos(linha('Autorização CETESB', autorizacao))}
+    ${int.autorizacaoCetesb === 'nao' ? '<p class="rel-alerta"><strong>Atenção:</strong> intervenção sem autorização da CETESB.</p>' : ''}`;
+}
 
 /** Cabeçalho repetido em todas as páginas: logotipo + instituição à esquerda, identificação à direita. */
 function cabecalho(config: ConfiguracaoRelatorio, numero: string, data: string): string {
@@ -206,6 +236,7 @@ export function montarHtmlRelatorio({ v, contratada, rt, urlsFotos, config }: Da
       `)}
       <h3>Áreas de interesse ambiental</h3>
       ${checklist(LABEL_AREA_INTERESSE, e2.areasInteresseAmbiental)}
+      ${blocoIntervencao(e2.intervencao)}
       ${e2.observacoes.trim() ? blocoTexto('Observações', e2.observacoes) : ''}
     </section>
 

@@ -71,10 +71,28 @@ describe('migrarVistoria', () => {
     delete e3.codigoSpAguas;
     e3.tipo = 'nascente';
     const v = migrarVistoria(v2);
-    expect(v.schemaVersion).toBe(3);
+    expect(v.schemaVersion).toBe(SCHEMA_VERSION);
     expect(v.etapa3.possuiOutorga).toBeNull();
     expect(v.etapa3.codigoSpAguas).toBe('');
     expect(v.etapa3.tipo).toBe('nascente');
+  });
+
+  it('v3 → v4 ganha o bloco de intervenção/autorização CETESB e preserva a etapa 2', () => {
+    const v3 = structuredClone(novaVistoria()) as unknown as Record<string, unknown>;
+    v3.schemaVersion = 3;
+    const e2 = v3.etapa2 as Record<string, unknown>;
+    delete e2.intervencao;
+    e2.areasInteresseAmbiental = ['app'];
+    const v = migrarVistoria(v3);
+    expect(v.schemaVersion).toBe(4);
+    expect(v.etapa2.intervencao).toEqual({
+      ocorre: null,
+      tipos: [],
+      tipoOutroDescricao: '',
+      autorizacaoCetesb: null,
+      numeroAutorizacao: '',
+    });
+    expect(v.etapa2.areasInteresseAmbiental).toEqual(['app']);
   });
 
   it('documento atual passa sem alterações de conteúdo', () => {
